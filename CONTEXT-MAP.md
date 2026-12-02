@@ -16,6 +16,7 @@ This repository is split into several code contexts. Read the context file for t
 | CompMs.App | Non-MSDIAL applications and tools under the CompMs.App umbrella. | `src/CompMs.App/CONTEXT.md` |
 | MSFINDER | MSFINDER application and supporting libraries. | `src/MSFINDER/CONTEXT.md` |
 | RawDataApp | Raw data conversion and viewer applications. | `src/RawDataApp/CONTEXT.md` |
+| Rust port | `rust/`: the console ported to Rust stage by stage, byte-identical to C# (ADR 0005). | `rust/README.md` |
 
 ## Reading rules
 

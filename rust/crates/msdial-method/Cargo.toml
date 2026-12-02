@@ -1,0 +1,9 @@
+[package]
+name = "msdial-method"
+description = "Reads MS-DIAL console method files (Key: value), the same files the C# console reads"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true

@@ -1,0 +1,69 @@
+# Build and test the Rust port (rust/) and publish one static or self-contained binary per platform.
+# The compatibility check against the C# console (rust/compat/compare.sh) needs a built MSDIALCUI;
+# the linux-x64 leg builds one and runs it.
+
+name: Rust
+
+on:
+  push:
+    branches: [master]
+    paths: ['rust/**', '.github/workflows/rust.yml']
+  pull_request:
+    paths: ['rust/**', '.github/workflows/rust.yml']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # musl: fully static, runs on any Linux with no libraries installed.
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, name: linux-x64, compat: true }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, name: linux-arm64, compat: false }
+          - { os: macos-latest, target: aarch64-apple-darwin, name: osx-arm64, compat: false }
+          - { os: macos-latest, target: x86_64-apple-darwin, name: osx-x64, compat: false }
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+          rustup default stable
+      - name: Install musl tools
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Test
+        if: matrix.target != 'x86_64-apple-darwin'
+        run: cargo test --release --locked --target ${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - uses: actions/setup-dotnet@v6
+        if: matrix.compat
+        with:
+          dotnet-version: 8.0.x
+      - name: Compare with the C# console
+        if: matrix.compat
+        working-directory: .
+        run: |
+          ./build_console.sh linux-x64
+          rust/compat/compare.sh dist/linux-x64/MSDIALCUI rust/target/${{ matrix.target }}/release/msdial
+      - name: Package
+        run: |
+          mkdir -p ../artifact
+          cp target/${{ matrix.target }}/release/msdial ../artifact/
+          cp ../LGPL.txt ../THIRD-PARTY-LICENSE-README.md ../artifact/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: msdial-rust-${{ matrix.name }}
+          path: artifact
+          retention-days: 14

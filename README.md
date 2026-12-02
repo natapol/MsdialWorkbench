@@ -16,6 +16,9 @@ https://github.com/systemsomicslab/MsdialWorkbench/discussions
 
 However, if the discussion is something that cannot be done openly by any means, please email msdial-jp@googlegroups.com.
 
+# MS-DIAL 5 on the command line (Linux and macOS)
+The MS-DIAL 5 console, `MSDIALCUI`, runs on Linux and macOS as a single executable with no .NET installation, and a whole run can be described in one method file. See the [user manual](docs/manual/user-manual.md); to build or change it, the [developer manual](docs/manual/developer-manual.md).
+
 # How to build MS-DIAL5 Desktop Application (for Windows)
 
 ## Installing Visual Studio and cloning MsdialWorkbench source code
