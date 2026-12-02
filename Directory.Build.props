@@ -38,6 +38,16 @@
   </PropertyGroup>
 
   <!--
+    A publish for one runtime (dotnet publish -r linux-x64, build_console.sh) restores runtime-specific
+    packages the checked-in lock files do not list (NU1004), and an unlocked restore would rewrite
+    those files in the working tree. Such a restore keeps its lock file under obj/ instead.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release vendor unsupported' And '$(RuntimeIdentifier)' != ''">
+    <RestoreLockedMode>false</RestoreLockedMode>
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)\obj\packages.lock.$(RuntimeIdentifier).json</NuGetLockFilePath>
+  </PropertyGroup>
+
+  <!--
     A plain `dotnet test` leaves out two categories:
     - UI: tests that put a real window on screen, the view tests of MsdialGuiAppTests and the
       MSDIAL.exe tests of MsdialGuiAppUiTests;

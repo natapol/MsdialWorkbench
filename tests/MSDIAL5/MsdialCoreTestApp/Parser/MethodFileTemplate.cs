@@ -12,6 +12,7 @@ using CompMs.MsdialLcmsApi.Parameter;
 using System;
 using System.Globalization;
 using System.Text;
+using RunKeys = CompMs.App.MsdialConsole.Parser.RunSettings;
 
 namespace CompMs.App.MsdialConsole.Parser;
 
@@ -65,6 +66,7 @@ public static class MethodFileTemplate
         }
         var w = new Writer();
         w.Header(mode);
+        w.RunSettings(mode);
         switch (mode) {
             case MethodFileMode.Gcms: WriteGcms(w, WithIonMode(new MsdialGcmsParameter(), ionMode)); break;
             case MethodFileMode.Lcms: WriteLcms(w, WithIonMode(new MsdialLcmsParameter(), ionMode)); break;
@@ -579,6 +581,21 @@ public static class MethodFileTemplate
             Comment("A key left blank, or deleted, keeps its built-in default.");
             Comment("Relative file paths are resolved against the folder of this method file.");
             Comment($"When the run starts, what happened to each key is written beside this file as <name>.keys.json.");
+        }
+
+        /// <summary>
+        /// The run settings (<see cref="global::CompMs.App.MsdialConsole.Parser.RunSettings"/>), commented out: a template is written
+        /// before anyone knows where the data is, and these have no default to state.
+        /// </summary>
+        public void RunSettings(MethodFileMode mode) {
+            Section("Run settings. Remove the '# ' to use one; the same option on the command line wins.");
+            Comment("With Input and Output set here, the whole run is: MSDIALCUI " + CommandName(mode) + " -m <this file>");
+            Comment($"{RunKeys.InputKey}: <folder of raw data files, or a file listing them>");
+            Comment($"{RunKeys.OutputKey}: <folder for the results>");
+            Comment($"{RunKeys.SaveProjectKey}: false");
+            if (mode != MethodFileMode.Gcms) {
+                Comment($"{RunKeys.TargetMzKey}: <m/z, to process in target mode>");
+            }
         }
 
         public void Section(string title) {

@@ -20,291 +20,60 @@ public static class MainProcess
     }
 
     public static void SetGcmsCommand(Command root) {
-        var cmd = new Command("gcms", "Run GC-MS data processing");
-        var inputOpt = new Option<FileSystemInfo>("--input", "-i") {
-            Description = "Input folder containing the files to be processed",
-            Required = true,
-        };
-        var outputOpt = new Option<DirectoryInfo>("--output", "-o")
-        {
-            Description = "Output folder to save results",
-            Required = true,
-        };
-        var methodOpt = new Option<FileInfo>("--method", "-m")
-        {
-            Description = "Method file holding processing properties",
-            Required = true,
-        };
-        var projectOpt = new Option<bool>("--project", "-p") {
-            Description = "Option to generate .mdproject file to be loaded in MSDIAL5 GUI application"
-        };
-        cmd.Options.Add(inputOpt);
-        cmd.Options.Add(outputOpt);
-        cmd.Options.Add(methodOpt);
-        cmd.Options.Add(projectOpt);
-        inputOpt.Validators.Add(result => {
-            var input = result.GetValueOrDefault<FileSystemInfo>();
-            if (input is null || !input.Exists) {
-                result.AddError("Input path does not exist.");
-            }
-        });
-        outputOpt.Validators.Add(result => {
-            var output = result.GetValueOrDefault<DirectoryInfo>();
-            if (output is null || File.Exists(output.FullName)) {
-                result.AddError("Output path cannot be a file.");
-            }
-        });
-        methodOpt.Validators.Add(result => {
-            var methodFile = result.GetValueOrDefault<FileInfo>();
-            if (methodFile is null || !methodFile.Exists) {
-                result.AddError("Method file does not exist.");
-            }
-        });
-        cmd.SetAction(parseResult => {
-            try {
-                var input = parseResult.GetRequiredValue(inputOpt);
-                var outputFolder = parseResult.GetRequiredValue(outputOpt);
-                var methodFile = parseResult.GetRequiredValue(methodOpt);
-                var isProjectStore = parseResult.GetValue(projectOpt);
-                return new GcmsProcess().Run(input.FullName, outputFolder.FullName, methodFile.FullName, isProjectStore);
-            }
-            catch (Exception ex) {
-                var msg = String.Format("{0} -- {1} -- {2}", ex.InnerException, ex.Message, ex.StackTrace);
-                Console.WriteLine(msg);
-                return 1;
-            }
-        });
-        root.Add(cmd);
+        AddProcessingCommand(root, "gcms", "Run GC-MS data processing", hasTarget: false,
+            run => new GcmsProcess().Run(run.Input, run.Output, run.MethodFile, run.SaveProject));
     }
 
     public static void SetLcmsCommand(Command root) {
-        var cmd = new Command("lcms", "Run LC-MS data processing");
-        var inputOpt = new Option<FileSystemInfo>("--input", "-i") {
-            Description = "Input folder containing the files to be processed",
-            Required = true,
-        };
-        var outputOpt = new Option<DirectoryInfo>("--output", "-o")
-        {
-            Description = "Output folder to save results",
-            Required = true,
-        };
-        var methodOpt = new Option<FileInfo>("--method", "-m")
-        {
-            Description = "Method file holding processing properties",
-            Required = true,
-        };
-        var projectOpt = new Option<bool>("--project", "-p") {
-            Description = "Option to generate .mdproject file to be loaded in MSDIAL5 GUI application"
-        };
-        var targetOpt = new Option<float>("--target", "-target", "-t")
-        {
-            Description = "Option to run as target mode. please set m/z",
-        };
-        inputOpt.Validators.Add(result => {
-            var input = result.GetValueOrDefault<FileSystemInfo>();
-            if (input is null || !input.Exists) {
-                result.AddError("Input path does not exist.");
-            }
-        });
-        outputOpt.Validators.Add(result => {
-            var output = result.GetValueOrDefault<DirectoryInfo>();
-            if (output is null || File.Exists(output.FullName)) {
-                result.AddError("Output path cannot be a file.");
-            }
-        });
-        methodOpt.Validators.Add(result => {
-            var methodFile = result.GetValueOrDefault<FileInfo>();
-            if (methodFile is null || !methodFile.Exists) {
-                result.AddError("Method file does not exist.");
-            }
-        });
-        cmd.Options.Add(inputOpt);
-        cmd.Options.Add(outputOpt);
-        cmd.Options.Add(methodOpt);
-        cmd.Options.Add(projectOpt);
-        cmd.Options.Add(targetOpt);
-        cmd.SetAction(parseResult => {
-            try {
-                var inputFolder = parseResult.GetRequiredValue(inputOpt);
-                var outputFolder = parseResult.GetRequiredValue(outputOpt);
-                var methodFile = parseResult.GetRequiredValue(methodOpt);
-                var isProjectStore = parseResult.GetValue(projectOpt);
-                var targetMz = parseResult.GetResult(targetOpt)?.GetValueOrDefault<float>() ?? -1f;
-                return new LcmsProcess().Run(inputFolder.FullName, outputFolder.FullName, methodFile.FullName, isProjectStore, targetMz);
-            }
-            catch (Exception ex) {
-                var msg = String.Format("{0} -- {1} -- {2}", ex.InnerException, ex.Message, ex.StackTrace);
-                Console.WriteLine(msg);
-                return 1;
-            }
-        });
-        root.Add(cmd);
+        AddProcessingCommand(root, "lcms", "Run LC-MS data processing", hasTarget: true,
+            run => new LcmsProcess().Run(run.Input, run.Output, run.MethodFile, run.SaveProject, run.TargetMz));
     }
 
-
     public static void SetLcimmsCommand(Command root) {
-        var cmd = new Command("lcimms", "Run LC-IM-MS data processing");
-        var inputOpt = new Option<FileSystemInfo>("--input", "-i") {
-            Description = "Input folder containing the files to be processed",
-            Required = true,
-        };
-        var outputOpt = new Option<DirectoryInfo>("--output", "-o")
-        {
-            Description = "Output folder to save results",
-            Required = true,
-        };
-        var methodOpt = new Option<FileInfo>("--method", "-m")
-        {
-            Description = "Method file holding processing properties",
-            Required = true,
-        };
-        var projectOpt = new Option<bool>("--project", "-p") {
-            Description = "Option to generate .mdproject file to be loaded in MSDIAL5 GUI application"
-        };
-        var targetOpt = new Option<float>("--target", "-target", "-t")
-        {
-            Description = "Option to run as target mode. please set m/z",
-        };
-        inputOpt.Validators.Add(result => {
-            var input = result.GetValueOrDefault<FileSystemInfo>();
-            if (input is null || !input.Exists) {
-                result.AddError("Input path does not exist.");
-            }
-        });
-        outputOpt.Validators.Add(result => {
-            var output = result.GetValueOrDefault<DirectoryInfo>();
-            if (output is null || File.Exists(output.FullName)) {
-                result.AddError("Output path cannot be a file.");
-            }
-        });
-        methodOpt.Validators.Add(result => {
-            var methodFile = result.GetValueOrDefault<FileInfo>();
-            if (methodFile is null || !methodFile.Exists) {
-                result.AddError("Method file does not exist.");
-            }
-        });
-        cmd.Options.Add(inputOpt);
-        cmd.Options.Add(outputOpt);
-        cmd.Options.Add(methodOpt);
-        cmd.Options.Add(projectOpt);
-        cmd.Options.Add(targetOpt);
-        cmd.SetAction(parseResult => {
-            try {
-                var inputFolder = parseResult.GetRequiredValue(inputOpt);
-                var outputFolder = parseResult.GetRequiredValue(outputOpt);
-                var methodFile = parseResult.GetRequiredValue(methodOpt);
-                var isProjectStore = parseResult.GetValue(projectOpt);
-                var targetMz = parseResult.GetResult(targetOpt)?.GetValueOrDefault<float>() ?? -1f;
-                return new LcimmsProcess().Run(inputFolder.FullName, outputFolder.FullName, methodFile.FullName, isProjectStore, targetMz);
-            }
-            catch (Exception ex) {
-                var msg = String.Format("{0} -- {1} -- {2}", ex.InnerException, ex.Message, ex.StackTrace);
-                Console.WriteLine(msg);
-                return 1;
-            }
-        });
-        root.Add(cmd);
+        AddProcessingCommand(root, "lcimms", "Run LC-IM-MS data processing", hasTarget: true,
+            run => new LcimmsProcess().Run(run.Input, run.Output, run.MethodFile, run.SaveProject, run.TargetMz));
     }
 
     public static void SetDimsCommand(Command root) {
-        var cmd = new Command("dims", "Run DI-MS data processing");
-        var inputOpt = new Option<FileSystemInfo>("--input", "-i") {
-            Description = "Input folder containing the files to be processed",
-            Required = true,
-        };
-        var outputOpt = new Option<DirectoryInfo>("--output", "-o")
-        {
-            Description = "Output folder to save results",
-            Required = true,
-        };
-        var methodOpt = new Option<FileInfo>("--method", "-m")
-        {
-            Description = "Method file holding processing properties",
-            Required = true,
-        };
-        var projectOpt = new Option<bool>("--project", "-p") {
-            Description = "Option to generate .mdproject file to be loaded in MSDIAL5 GUI application"
-        };
-        var targetOpt = new Option<float>("--target", "-target", "-t")
-        {
-            Description = "Option to run as target mode. please set m/z",
-        };
-        inputOpt.Validators.Add(result => {
-            var input = result.GetValueOrDefault<FileSystemInfo>();
-            if (input is null || !input.Exists) {
-                result.AddError("Input path does not exist.");
-            }
-        });
-        outputOpt.Validators.Add(result => {
-            var output = result.GetValueOrDefault<DirectoryInfo>();
-            if (output is null || File.Exists(output.FullName)) {
-                result.AddError("Output path cannot be a file.");
-            }
-        });
-        methodOpt.Validators.Add(result => {
-            var methodFile = result.GetValueOrDefault<FileInfo>();
-            if (methodFile is null || !methodFile.Exists) {
-                result.AddError("Method file does not exist.");
-            }
-        });
-        cmd.Options.Add(inputOpt);
-        cmd.Options.Add(outputOpt);
-        cmd.Options.Add(methodOpt);
-        cmd.Options.Add(projectOpt);
-        cmd.Options.Add(targetOpt);
-        cmd.SetAction(parseResult => {
-            try {
-                var inputFolder = parseResult.GetRequiredValue(inputOpt);
-                var outputFolder = parseResult.GetRequiredValue(outputOpt);
-                var methodFile = parseResult.GetRequiredValue(methodOpt);
-                var isProjectStore = parseResult.GetValue(projectOpt);
-                var targetMz = parseResult.GetResult(targetOpt)?.GetValueOrDefault<float>() ?? -1f;
-                return new DimsProcess().Run(inputFolder.FullName, outputFolder.FullName, methodFile.FullName, isProjectStore, targetMz);
-            }
-            catch (Exception ex) {
-                var msg = String.Format("{0} -- {1} -- {2}", ex.InnerException, ex.Message, ex.StackTrace);
-                Console.WriteLine(msg);
-                return 1;
-            }
-        });
-        root.Add(cmd);
+        AddProcessingCommand(root, "dims", "Run DI-MS data processing", hasTarget: true,
+            run => new DimsProcess().Run(run.Input, run.Output, run.MethodFile, run.SaveProject, run.TargetMz));
     }
 
     public static void SetImmsCommand(Command root) {
-        var cmd = new Command("imms", "Run IC-MS data processing");
+        AddProcessingCommand(root, "imms", "Run IM-MS data processing", hasTarget: true,
+            run => new ImmsProcess().Run(run.Input, run.Output, run.MethodFile, run.SaveProject, run.TargetMz));
+    }
+
+    /// <summary>The settings one processing run uses, after the command line and the method file are merged.</summary>
+    internal sealed record ProcessingRun(string Input, string Output, string MethodFile, bool SaveProject, float TargetMz);
+
+    /// <summary>
+    /// Defines one processing command (gcms, lcms, lcimms, dims, imms). They take the same options
+    /// and differ only in the process they start.
+    /// </summary>
+    /// <remarks>
+    /// --input, --output, --project and --target may instead be written in the method file (see
+    /// <see cref="RunSettings"/>); a value given on the command line wins. --method is the only
+    /// option that is always required. A new processing mode is one more call of this.
+    /// </remarks>
+    internal static void AddProcessingCommand(Command root, string name, string description, bool hasTarget, Func<ProcessingRun, int> run) {
+        var cmd = new Command(name, description);
         var inputOpt = new Option<FileSystemInfo>("--input", "-i") {
-            Description = "Input folder containing the files to be processed",
-            Required = true,
+            Description = $"Input folder containing the files to be processed, or a file listing them. Overrides '{RunSettings.InputKey}' in the method file",
         };
-        var outputOpt = new Option<DirectoryInfo>("--output", "-o")
-        {
-            Description = "Output folder to save results",
-            Required = true,
+        var outputOpt = new Option<DirectoryInfo>("--output", "-o") {
+            Description = $"Output folder to save results. Overrides '{RunSettings.OutputKey}' in the method file",
         };
-        var methodOpt = new Option<FileInfo>("--method", "-m")
-        {
-            Description = "Method file holding processing properties",
+        var methodOpt = new Option<FileInfo>("--method", "-m") {
+            Description = "Method file holding processing properties (and, optionally, the run settings)",
             Required = true,
         };
         var projectOpt = new Option<bool>("--project", "-p") {
-            Description = "Option to generate .mdproject file to be loaded in MSDIAL5 GUI application"
+            Description = $"Save an .mdproject file that the MSDIAL5 GUI application can load. Overrides '{RunSettings.SaveProjectKey}' in the method file",
         };
-        var targetOpt = new Option<float>("--target", "-target", "-t")
-        {
-            Description = "Option to run as target mode. please set m/z",
+        var targetOpt = new Option<float>("--target", "-target", "-t") {
+            Description = $"Run in target mode for this m/z. Overrides '{RunSettings.TargetMzKey}' in the method file",
         };
-        inputOpt.Validators.Add(result => {
-            var input = result.GetValueOrDefault<FileSystemInfo>();
-            if (input is null || !input.Exists) {
-                result.AddError("Input path does not exist.");
-            }
-        });
-        outputOpt.Validators.Add(result => {
-            var output = result.GetValueOrDefault<DirectoryInfo>();
-            if (output is null || File.Exists(output.FullName)) {
-                result.AddError("Output path cannot be a file.");
-            }
-        });
         methodOpt.Validators.Add(result => {
             var methodFile = result.GetValueOrDefault<FileInfo>();
             if (methodFile is null || !methodFile.Exists) {
@@ -315,15 +84,49 @@ public static class MainProcess
         cmd.Options.Add(outputOpt);
         cmd.Options.Add(methodOpt);
         cmd.Options.Add(projectOpt);
-        cmd.Options.Add(targetOpt);
+        if (hasTarget) {
+            cmd.Options.Add(targetOpt);
+        }
         cmd.SetAction(parseResult => {
             try {
-                var inputFolder = parseResult.GetRequiredValue(inputOpt);
-                var outputFolder = parseResult.GetRequiredValue(outputOpt);
-                var methodFile = parseResult.GetRequiredValue(methodOpt);
-                var isProjectStore = parseResult.GetValue(projectOpt);
-                var targetMz = parseResult.GetResult(targetOpt)?.GetValueOrDefault<float>() ?? -1f;
-                return new ImmsProcess().Run(inputFolder.FullName, outputFolder.FullName, methodFile.FullName, isProjectStore, targetMz);
+                var methodFile = parseResult.GetRequiredValue(methodOpt).FullName;
+                var fromFile = RunSettings.Read(methodFile);
+                var input = parseResult.GetValue(inputOpt)?.FullName ?? fromFile.Input;
+                var output = parseResult.GetValue(outputOpt)?.FullName ?? fromFile.Output;
+                // An option not on the command line still has a result, an implicit one holding
+                // its default, so "given" is a result that is not implicit.
+                var saveProject = parseResult.GetResult(projectOpt) is { Implicit: false }
+                    ? parseResult.GetValue(projectOpt)
+                    : fromFile.SaveProject ?? false;
+                var targetMz = !hasTarget
+                    ? -1f
+                    : parseResult.GetResult(targetOpt) is { Implicit: false } target
+                        ? target.GetValueOrDefault<float>()
+                        : fromFile.TargetMz ?? -1f;
+                if (input is null) {
+                    Console.Error.WriteLine($"No input: give --input, or write '{RunSettings.InputKey}: <folder or file list>' in the method file.");
+                    return 2;
+                }
+                if (!Directory.Exists(input) && !File.Exists(input)) {
+                    Console.Error.WriteLine($"Input path does not exist: {input}");
+                    return 2;
+                }
+                if (output is null) {
+                    Console.Error.WriteLine($"No output folder: give --output, or write '{RunSettings.OutputKey}: <folder>' in the method file.");
+                    return 2;
+                }
+                if (File.Exists(output)) {
+                    Console.Error.WriteLine($"Output path cannot be a file: {output}");
+                    return 2;
+                }
+                // The processes write into it without creating it, so a new folder used to fail
+                // halfway through the run with "Could not find a part of the path".
+                Directory.CreateDirectory(output);
+                return run(new ProcessingRun(input, output, methodFile, saveProject, targetMz));
+            }
+            catch (MethodFileException ex) {
+                Console.Error.WriteLine(ex.Message);
+                return 2;
             }
             catch (Exception ex) {
                 var msg = String.Format("{0} -- {1} -- {2}", ex.InnerException, ex.Message, ex.StackTrace);
