@@ -73,10 +73,14 @@ jobs:
     runs-on: ${{ matrix.triple.os }}
     strategy:
       matrix:
+        # single: one self-contained MSDIALCUI executable (see MsdialCoreTestApp.csproj and
+        # build_console.sh). smoke: the runner can execute what it built, so it is started once.
         triple: [
-            { os: windows-latest, framework: net48, runtime: win-x64 },
-            { os: ubuntu-latest, framework: net8, runtime: linux-x64 },
-            { os: macos-latest, framework: net8, runtime: osx-x64 }
+            { os: windows-latest, framework: net48, runtime: win-x64, single: false, smoke: false },
+            { os: ubuntu-latest, framework: net8, runtime: linux-x64, single: true, smoke: true },
+            { os: ubuntu-latest, framework: net8, runtime: linux-arm64, single: true, smoke: false },
+            { os: macos-latest, framework: net8, runtime: osx-x64, single: true, smoke: false },
+            { os: macos-latest, framework: net8, runtime: osx-arm64, single: true, smoke: true }
         ]
     steps:
       - uses: actions/checkout@v7
@@ -98,7 +102,12 @@ jobs:
       - name: Restore packages
         run: dotnet restore src/MSDIAL4/MsdialConsoleAppCore/MsdialConsoleAppCore.csproj /property:Configuration="Release vendor unsupported" /property:RestoreLockedMode=false
       - name: Publish
-        run: dotnet publish tests/MSDIAL5/MsdialCoreTestApp/MsdialCoreTestApp.csproj -p:DebugSymbols=false -p:DebugType=None -p:ErrorOnDuplicatePublishOutputFiles=false -p:DownloadLibrary=false -p:RestoreLockedMode=false -o artifact --configuration "Release vendor unsupported" --runtime ${{ matrix.triple.runtime }} --framework ${{ matrix.triple.framework }}  --self-contained
+        run: dotnet publish tests/MSDIAL5/MsdialCoreTestApp/MsdialCoreTestApp.csproj -p:DebugSymbols=false -p:DebugType=None -p:ErrorOnDuplicatePublishOutputFiles=false -p:DownloadLibrary=false -p:RestoreLockedMode=false -o artifact --configuration "Release vendor unsupported" --runtime ${{ matrix.triple.runtime }} --framework ${{ matrix.triple.framework }}  --self-contained -p:PublishSingleFile=${{ matrix.triple.single }}
+      - name: Smoke test
+        if: ${{ matrix.triple.smoke }}
+        run: |
+            ./artifact/MSDIALCUI --version
+            ./artifact/MSDIALCUI template lcms > /dev/null
       - name: Copy licenses
         run: |
             cp LGPL.txt artifact
@@ -107,7 +116,7 @@ jobs:
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
-          name: MSDIAL5-Console-${{ matrix.triple.os }}-${{ matrix.triple.framework }}
+          name: MSDIAL5-Console-${{ matrix.triple.runtime }}-${{ matrix.triple.framework }}
           path: artifact
           retention-days: 14
 

@@ -21,6 +21,49 @@
     <AssemblyName>MSDIALCUI</AssemblyName>
     <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
   </PropertyGroup>
+  <!--
+    ONE EXECUTABLE, NO .NET RUNTIME TO INSTALL. `dotnet publish -p:PublishSingleFile=true` with a
+    linux-* or osx-* runtime identifier (build_console.sh does this) writes MSDIALCUI as a single
+    file that carries the runtime with it.
+
+    IncludeAllContentForSelfExtract: RawDataHandler opens its ABF reader by path
+    (lib/Reifycs/RDAM.dll next to its own assembly), and a bundle that runs its assemblies from
+    memory has no such path. With this the bundle unpacks once, on first start, to
+    $DOTNET_BUNDLE_EXTRACT_BASE_DIR (default ~/.net) and runs from there exactly as the folder
+    build does, so no reader behaves differently. Later starts reuse the unpacked copy.
+
+    Not trimmed: MessagePack and the parameter readers use reflection that trimming would break.
+    Not InvariantGlobalization: the folder build uses ICU, and string ordering must stay identical.
+  -->
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <SelfContained>true</SelfContained>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+  <!--
+    ICU INSIDE THE LINUX EXECUTABLE. .NET on Linux will not start without ICU, and minimal images
+    (debian-slim, many HPC nodes) do not have it. InvariantGlobalization would avoid that but compares
+    strings ordinally, which reorders sorted exports relative to the Windows and folder builds; app-local
+    ICU keeps the same collation and needs nothing installed. macOS always has ICU (libicucore).
+  -->
+  <ItemGroup Condition="'$(PublishSingleFile)' == 'true' And $(RuntimeIdentifier.StartsWith('linux-'))">
+    <PackageReference Include="Microsoft.ICU.ICU4C.Runtime" Version="72.1.0.3" />
+    <RuntimeHostConfigurationOption Include="System.Globalization.AppLocalIcu" Value="72.1.0.3" />
+  </ItemGroup>
+
+  <!--
+    System.Data.SQLite.Core ships the same native SQLite.Interop.dll for netstandard2.0 and 2.1. A folder
+    publish keeps one of them (ErrorOnDuplicatePublishOutputFiles=false); a bundle refuses two entries with
+    one name, so the netstandard2.0 copy is left out. The netstandard2.1 copy is the one .NET 8 loads.
+  -->
+  <Target Name="DropDuplicateSqliteInteropFromBundle" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'SQLite.Interop.dll' And $([System.String]::Copy('%(FullPath)').Replace('\', '/').Contains('/netstandard2.0/'))" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <None Include="Resources\msdial_icon.ico" />
   </ItemGroup>

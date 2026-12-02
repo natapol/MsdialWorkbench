@@ -75,3 +75,11 @@ _Avoid_: Parameter file, config file
 **Method file template**:
 A method file written by the `template` command. It holds the built-in defaults for one processing mode, and every key in it is one the reader applies.
 _Avoid_: Sample method file, example parameters
+
+**Run settings**:
+The four method-file keys `Input`, `Output`, `Save project` and `Target m/z` that say what a processing command (`lcms`, `gcms`, `dims`, `imms`, `lcimms`) runs on and where it writes. They are the method-file form of `-i`, `-o`, `-p` and `-t`; an option given on the command line wins. Relative paths are resolved against the method file's folder. With them a whole run is `MSDIALCUI <mode> -m <method file>`. Read by `RunSettings`, not by the parameter readers.
+_Avoid_: Run config, job file
+
+**Single-file build**:
+`MSDIALCUI` published with `-p:PublishSingleFile=true` for a `linux-*` or `osx-*` runtime: one executable that carries the .NET runtime (and, on Linux, ICU). It unpacks itself to `~/.net/MSDIALCUI/` on first start and runs the same assemblies as the folder build. See `docs/manual/developer-manual.md`.
+_Avoid_: Native build, AOT build

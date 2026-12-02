@@ -367,10 +367,14 @@ namespace CompMs.App.MsdialConsole.Parser
             public void Read(string method, string value, Func<MethodKeyOutcome> apply) {
                 var occurrences = Count(method);
                 if (value.IsEmptyOrNull()) {
-                    _blank.Add(method);
+                    if (!RunSettings.IsKey(method)) {
+                        _blank.Add(method);
+                    }
                     return;
                 }
-                var outcome = apply();
+                // The command reads the run settings for itself (RunSettings.Read), before this
+                // reader runs, and refuses a value it cannot use; no parameter reader claims them.
+                var outcome = RunSettings.IsKey(method) ? MethodKeyOutcome.Applied : apply();
                 if (outcome.IsUnknownKey) {
                     _unrecognised.Add(method);
                 }
@@ -598,7 +602,7 @@ namespace CompMs.App.MsdialConsole.Parser
             {
                 while (sr.Peek() > -1)
                 {
-                    readFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
+                    ReadFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
                     if (isReadable) {
                         keys.Read(method, value, () => Either(ReadCommonParameter(param, method, value),
                             () => Either(ExcludedMassListLine(param, method, value),
@@ -641,7 +645,7 @@ namespace CompMs.App.MsdialConsole.Parser
             var keys = new MethodFileKeys();
             using (var sr = new StreamReader(filepath, Encoding.ASCII)) {
                 while (sr.Peek() > -1) {
-                    readFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
+                    ReadFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
                     if (isReadable) {
                         keys.Read(method, value, () => Either(ReadCommonParameter(param, method, value),
                             () => Either(ExcludedMassListLine(param, method, value),
@@ -951,7 +955,7 @@ namespace CompMs.App.MsdialConsole.Parser
             var result = fallback;
             using (var sr = new StreamReader(filepath, Encoding.ASCII)) {
                 while (sr.Peek() > -1) {
-                    readFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
+                    ReadFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
                     if (!isReadable || value.IsEmptyOrNull()) {
                         continue;
                     }
@@ -1023,7 +1027,7 @@ namespace CompMs.App.MsdialConsole.Parser
             var result = false;
             using (var sr = new StreamReader(filepath, Encoding.ASCII)) {
                 while (sr.Peek() > -1) {
-                    readFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
+                    ReadFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
                     if (!isReadable || value.IsEmptyOrNull()) {
                         continue;
                     }
@@ -1105,7 +1109,7 @@ namespace CompMs.App.MsdialConsole.Parser
             var result = defaultValue;
             using (var sr = new StreamReader(filepath, Encoding.ASCII)) {
                 while (sr.Peek() > -1) {
-                    readFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
+                    ReadFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
                     if (!isReadable || value.IsEmptyOrNull()) {
                         continue;
                     }
@@ -1128,7 +1132,7 @@ namespace CompMs.App.MsdialConsole.Parser
             var result = false;
             using (var sr = new StreamReader(filepath, Encoding.ASCII)) {
                 while (sr.Peek() > -1) {
-                    readFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
+                    ReadFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
                     if (!isReadable || value.IsEmptyOrNull()) {
                         continue;
                     }
@@ -1158,7 +1162,7 @@ namespace CompMs.App.MsdialConsole.Parser
             var setting = new GeneratedLipidAnnotatorSetting();
             using (var sr = new StreamReader(filepath, Encoding.ASCII)) {
                 while (sr.Peek() > -1) {
-                    readFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
+                    ReadFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
                     if (!isReadable || value.IsEmptyOrNull()) {
                         continue;
                     }
@@ -1716,7 +1720,7 @@ namespace CompMs.App.MsdialConsole.Parser
             // be listed as unrecognised. Only the networking keys' own values get a verdict here.
             using (var sr = new StreamReader(filepath, Encoding.ASCII)) {
                 while (sr.Peek() > -1) {
-                    readFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
+                    ReadFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
                     if (isReadable) {
                         var outcome = ReadMoleculerNetworkingParameter(param, method, value);
                         if (outcome.IsUnusableValue) {
@@ -1742,7 +1746,7 @@ namespace CompMs.App.MsdialConsole.Parser
             var keys = new MethodFileKeys();
             using (var sr = new StreamReader(filepath, Encoding.ASCII)) {
                 while (sr.Peek() > -1) {
-                    readFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
+                    ReadFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
                     if (isReadable) {
                         // DimsProcess reads the generated lipid keys itself; asked here only so the
                         // key record says they took effect.
@@ -1763,7 +1767,7 @@ namespace CompMs.App.MsdialConsole.Parser
             var keys = new MethodFileKeys();
             using (var sr = new StreamReader(filepath, Encoding.ASCII)) {
                 while (sr.Peek() > -1) {
-                    readFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
+                    ReadFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
                     if (isReadable) {
                         keys.Read(method, value, () => Either(ReadCommonParameter(param, method, value),
                             () => Either(ExcludedMassListLine(param, method, value),
@@ -1782,7 +1786,7 @@ namespace CompMs.App.MsdialConsole.Parser
             var keys = new MethodFileKeys();
             using (var sr = new StreamReader(filepath, Encoding.ASCII)) {
                 while (sr.Peek() > -1) {
-                    readFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
+                    ReadFieldValues(sr.ReadLine(), out string method, out string value, out bool isReadable);
                     if (isReadable) {
                         keys.Read(method, value, () => Either(ReadCommonParameter(param, method, value),
                             () => Either(ExcludedMassListLine(param, method, value),
@@ -1796,7 +1800,7 @@ namespace CompMs.App.MsdialConsole.Parser
             return param;
         }
 
-        private static void readFieldValues(string? line, out string method, out string value, out bool isReadable) {
+        internal static void ReadFieldValues(string? line, out string method, out string value, out bool isReadable) {
             method = string.Empty; value = string.Empty; isReadable = false;
             if (string.IsNullOrEmpty(line)) return;
             if (line!.Length < 2) return;
