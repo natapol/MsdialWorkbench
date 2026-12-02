@@ -17,6 +17,10 @@ on:
       - README.md
       - THIRD-PARTY-LICENSE-README.md
       - 'docs/agents/*.md'
+      - 'docs/manual/*.md'
+      # The Rust port has its own workflow (rust.yml).
+      - 'rust/**'
+      - .github/workflows/rust.yml
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}

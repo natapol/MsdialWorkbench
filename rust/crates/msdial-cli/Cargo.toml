@@ -1,0 +1,16 @@
+[package]
+name = "msdial-cli"
+description = "msdial: the MS-DIAL command line, ported to Rust"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "msdial"
+path = "src/main.rs"
+
+[dependencies]
+msdial-core.workspace = true
+msdial-io.workspace = true
+anyhow.workspace = true
+clap.workspace = true

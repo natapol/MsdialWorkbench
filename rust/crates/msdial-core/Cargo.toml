@@ -1,0 +1,8 @@
+[package]
+name = "msdial-core"
+description = "MS-DIAL data model and algorithms, ported from the C# MsdialCore with identical results"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]

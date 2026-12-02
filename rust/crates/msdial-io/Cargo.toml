@@ -1,0 +1,13 @@
+[package]
+name = "msdial-io"
+description = "Raw data readers for the MS-DIAL Rust port"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+msdial-core.workspace = true
+anyhow.workspace = true
+base64.workspace = true
+flate2.workspace = true
+quick-xml.workspace = true
